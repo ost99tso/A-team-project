@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<!-- frontend/index.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>European Rivers & Lakes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:   #1a6fc4;
+      --river:  #27ae60;
+      --lake:   #2980b9;
+      --bg:     #f0f4f8;
+      --card:   #ffffff;
+      --text:   #1a1a2e;
+      --muted:  #6b7a8d;
+      --border: #dde3ec;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--blue);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+
+    .header-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-left: auto;
+      align-items: center;
+    }
+
+    .header-controls select {
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      cursor: pointer;
+    }
+    .header-controls select option { background: #fff; color: var(--text); }
+
+    .btn-primary {
+      padding: 0.4rem 1.1rem;
+      background: #fff;
+      color: var(--blue);
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    /* ── Page body ── */
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    /* ── List ── */
+    #location-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* ── Card ── */
+    .location-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      overflow: hidden;
+      transition: transform 0.15s;
+    }
+    .location-card:hover { transform: translateY(-2px); }
+
+    .card-img {
+      width: 160px;
+      height: 130px;
+      object-fit: cover;
+      display: block;
+      background: #d0dce8;
+      flex-shrink: 0;
+    }
+    .card-img.hidden { display: none; }
+
+    /* When there's no image, collapse the grid column */
+    .location-card.no-image {
+      grid-template-columns: 1fr;
+    }
+
+    .card-body {
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .type-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.15rem 0.6rem;
+      border-radius: 99px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .type-badge.river { background: var(--river); }
+    .type-badge.lake  { background: var(--lake); }
+
+    .card-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .card-coords {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .card-note {
+      font-size: 0.85rem;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.2rem;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 99px;
+      background: #eaf0fa;
+      color: #3a5a8c;
+      font-weight: 500;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      gap: 0.5rem;
+      padding-top: 0.4rem;
+    }
+
+    .btn-sm {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-sm.delete { color: #e74c3c; }
+    .btn-sm.delete:hover { background: #e74c3c; color: #fff; }
+
+    .osm-link {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.25rem 0.65rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: border-color 0.15s;
+    }
+    .osm-link:hover { border-color: var(--blue); color: var(--blue); }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 3rem 1rem;
+      font-size: 0.95rem;
+    }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.22);
+    }
+
+    .modal h2 { font-size: 1.1rem; margin-bottom: 1.1rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select.form-select,
+    textarea {
+      padding: 0.5rem 0.7rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+      color: var(--text);
+      background: #fff;
+    }
+    input:focus, select.form-select:focus, textarea:focus { border-color: var(--blue); }
+    textarea { resize: vertical; min-height: 72px; }
+
+    .tag-checkboxes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.15rem;
+    }
+
+    .tag-checkboxes label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      background: #eaf0fa;
+      padding: 0.25rem 0.7rem;
+      border-radius: 99px;
+      border: 1.5px solid transparent;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .tag-checkboxes input[type="checkbox"] { display: none; }
+    .tag-checkboxes label.checked {
+      border-color: var(--blue);
+      background: #d4e8f8;
+    }
+
+    .image-preview {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: none;
+      margin-top: 0.4rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      margin-top: 1.1rem;
+    }
+
+    .btn-cancel {
+      padding: 0.5rem 1.1rem;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-cancel:hover { border-color: #999; }
+
+    .btn-save {
+      padding: 0.5rem 1.4rem;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-save:hover { opacity: 0.88; }
+
+    #form-error {
+      color: #c0392b;
+      font-size: 0.82rem;
+      min-height: 1.1em;
+      margin-top: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌊 European Rivers &amp; Lakes</h1>
+  <div class="header-controls">
+    <select id="filter-type">
+      <option value="">All types</option>
+      <option value="river">🟢 Rivers</option>
+      <option value="lake">🔵 Lakes</option>
+    </select>
+    <select id="filter-tag">
+      <option value="">All amenities</option>
+    </select>
+    <button class="btn-primary" id="btn-open-modal">+ Add spot</button>
+  </div>
+</header>
+
+<div class="page">
+  <div id="location-list"></div>
+</div>
+
+<!-- ── Add spot modal ── -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Add a new spot</h2>
+    <form id="add-form" novalidate>
+      <div class="form-grid">
+
+        <label class="field full">
+          Name
+          <input type="text" id="f-name" placeholder="e.g. Lake Como" />
+        </label>
+
+        <label class="field">
+          Type
+          <select id="f-type" class="form-select">
+            <option value="lake">Lake</option>
+            <option value="river">River</option>
+          </select>
+        </label>
+
+        <div></div><!-- spacer -->
+
+        <label class="field">
+          Latitude
+          <input type="number" id="f-lat" step="0.0001" placeholder="46.3627" />
+        </label>
+
+        <label class="field">
+          Longitude
+          <input type="number" id="f-lon" step="0.0001" placeholder="14.0944" />
+        </label>
+
+        <label class="field full">
+          Note
+          <textarea id="f-note" placeholder="What makes this spot special?"></textarea>
+        </label>
+
+        <label class="field full">
+          Image URL <span style="font-weight:400;font-size:0.75rem">(optional)</span>
+          <input type="text" id="f-image" placeholder="https://…" />
+          <img id="img-preview" class="image-preview" alt="preview" />
+        </label>
+
+        <label class="field full">
+          Amenities
+          <div class="tag-checkboxes" id="tag-checkboxes"></div>
+        </label>
+
+      </div>
+
+      <div id="form-error"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btn-close-modal">Cancel</button>
+        <button type="submit" class="btn-save">Save spot</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // All API calls go to the same origin — no CORS issues.
+  const API = "";
+
+  const TAG_LABELS = {
+    shadow:      "🌳 Shadow",
+    car_access:  "🚗 Car access",
+    kiosk:       "🏪 Kiosk",
+    parking:     "🅿️ Parking",
+    swimming:    "🏊 Swimming",
+    fishing:     "🎣 Fishing",
+    camping:     "⛺ Camping",
+    dog_friendly:"🐕 Dog friendly",
+  };
+
+  function tagLabel(tagValue) {
+    return TAG_LABELS[tagValue] ?? tagValue;
+  }
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  (async () => {
+    await populateTagControls();
+    await loadLocations();
+  })();
+
+  // ── Tag controls ──────────────────────────────────────────────────────────
+  async function populateTagControls() {
+    const tags = await fetch(`${API}/tags`).then(res => res.json());
+
+    const filterSelect = document.getElementById("filter-tag");
+    tags.forEach(tagValue => {
+      const option = document.createElement("option");
+      option.value = tagValue;
+      option.textContent = tagLabel(tagValue);
+      filterSelect.appendChild(option);
+    });
+
+    const checkboxContainer = document.getElementById("tag-checkboxes");
+    tags.forEach(tagValue => {
+      const labelEl = document.createElement("label");
+      labelEl.textContent = tagLabel(tagValue);
+      labelEl.dataset.value = tagValue;
+      labelEl.addEventListener("click", () => {
+        labelEl.classList.toggle("checked");
+      });
+      checkboxContainer.appendChild(labelEl);
+    });
+  }
+
+  // ── Load & render list ────────────────────────────────────────────────────
+  async function loadLocations() {
+    const locationType = document.getElementById("filter-type").value;
+    const tag = document.getElementById("filter-tag").value;
+
+    const params = new URLSearchParams();
+    if (locationType) params.set("location_type", locationType);
+    if (tag) params.set("tag", tag);
+
+    const locationList = await fetch(`${API}/locations?${params}`).then(res => res.json());
+    renderList(locationList);
+  }
+
+  function renderList(locationList) {
+    const container = document.getElementById("location-list");
+    container.innerHTML = "";
+
+    if (locationList.length === 0) {
+      container.innerHTML = '<p class="empty-state">No spots match your filters.</p>';
+      return;
+    }
+
+    locationList.forEach(location => {
+      const card = buildCard(location);
+      container.appendChild(card);
+    });
+  }
+
+  function buildCard(location) {
+    const hasImage = !!location.image_url;
+    const card = document.createElement("div");
+    card.className = "location-card" + (hasImage ? "" : " no-image");
+    card.dataset.id = location.id;
+
+    const coordText = `${location.latitude.toFixed(4)}° N, ${location.longitude.toFixed(4)}° E`;
+    const osmHref = `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}&zoom=13`;
+
+    const tagsHtml = location.tags
+      .map(tagValue => `<span class="tag">${tagLabel(tagValue)}</span>`)
+      .join("");
+
+    if (hasImage) {
+      const img = document.createElement("img");
+      img.className = "card-img";
+      img.src = location.image_url;
+      img.alt = location.name;
+      img.onerror = () => {
+        img.remove();
+        card.classList.add("no-image");
+        card.style.gridTemplateColumns = "1fr";
+      };
+      card.appendChild(img);
+    }
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+    body.innerHTML = `
+      <div class="card-top">
+        <span class="type-badge ${location.location_type}">${location.location_type}</span>
+        <span class="card-name">${location.name}</span>
+      </div>
+      <div class="card-coords">📍 ${coordText}</div>
+      ${location.note ? `<div class="card-note">${location.note}</div>` : ""}
+      <div class="tag-list">${tagsHtml}</div>
+      <div class="card-footer">
+        <button class="btn-sm delete" data-id="${location.id}">Delete</button>
+        <a class="osm-link" href="${osmHref}" target="_blank" rel="noopener">
+          🗺 View on map
+        </a>
+      </div>`;
+
+    body.querySelector(".delete").addEventListener("click", () => deleteLocation(location.id));
+    card.appendChild(body);
+    return card;
+  }
+
+  // ── Delete ────────────────────────────────────────────────────────────────
+  async function deleteLocation(locationId) {
+    if (!confirm("Delete this spot?")) return;
+    await fetch(`${API}/locations/${locationId}`, { method: "DELETE" });
+    await loadLocations();
+  }
+
+  // ── Filters ───────────────────────────────────────────────────────────────
+  document.getElementById("filter-type").addEventListener("change", loadLocations);
+  document.getElementById("filter-tag").addEventListener("change", loadLocations);
+
+  // ── Modal ────────────────────────────────────────────────────────────────
+  const modalBackdrop = document.getElementById("modal-backdrop");
+
+  function openModal() {
+    document.getElementById("add-form").reset();
+    document.querySelectorAll("#tag-checkboxes label").forEach(lbl => lbl.classList.remove("checked"));
+    document.getElementById("img-preview").style.display = "none";
+    document.getElementById("form-error").textContent = "";
+    modalBackdrop.classList.add("open");
+    document.getElementById("f-name").focus();
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove("open");
+  }
+
+  document.getElementById("btn-open-modal").addEventListener("click", openModal);
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", event => {
+    if (event.target === modalBackdrop) closeModal();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeModal();
+  });
+
+  // Live image preview
+  document.getElementById("f-image").addEventListener("input", event => {
+    const preview = document.getElementById("img-preview");
+    const imageUrl = event.target.value.trim();
+    preview.style.display = imageUrl ? "block" : "none";
+    if (imageUrl) preview.src = imageUrl;
+  });
+
+  // Submit
+  document.getElementById("add-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const errorDiv = document.getElementById("form-error");
+    errorDiv.textContent = "";
+
+    const selectedTags = [...document.querySelectorAll("#tag-checkboxes label.checked")]
+      .map(lbl => lbl.dataset.value);
+
+    const payload = {
+      name:          document.getElementById("f-name").value.trim(),
+      location_type: document.getElementById("f-type").value,
+      latitude:      parseFloat(document.getElementById("f-lat").value),
+      longitude:     parseFloat(document.getElementById("f-lon").value),
+      note:          document.getElementById("f-note").value.trim() || null,
+      image_url:     document.getElementById("f-image").value.trim() || null,
+      tags:          selectedTags,
+    };
+
+    if (!payload.name) {
+      errorDiv.textContent = "Name is required.";
+      return;
+    }
+    if (isNaN(payload.latitude) || isNaN(payload.longitude)) {
+      errorDiv.textContent = "Valid latitude and longitude are required.";
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/locations`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(JSON.stringify(errorData.detail));
+      }
+      closeModal();
+      await loadLocations();
+    } catch (err) {
+      errorDiv.textContent = err.message;
+    }
+  });
+</script>
+</body>
+</html>
